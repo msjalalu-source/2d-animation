@@ -1,0 +1,14 @@
+name: video
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y blender xvfb
+      - run: xvfb-run -a blender -b --python-exit-code 1 --python animate.py --python-expr "import bpy; bpy.context.scene.render.filepath='/tmp/video.mp4'" -a
+      - run: gh release create "video-${{ github.run_number }}" /tmp/video.mp4 --title "Video ${{ github.run_number }}" --notes "2D animation"
+        env:
+          GH_TOKEN: ${{ github.token }}
