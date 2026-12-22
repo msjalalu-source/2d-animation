@@ -1,0 +1,77 @@
+<canvas id="c" width="1280" height="720"></canvas>
+<script>
+const g=c.getContext('2d');
+const clamp=v=>Math.max(0,Math.min(1,v)), ease=v=>{v=clamp(v);return v*v*(3-2*v)};
+function circle(x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+function box(x,y,w,h,col){g.fillStyle=col;g.fillRect(x,y,w,h)}
+function dome(x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(x,y,r,Math.PI,0);g.fill();box(x-2,y-r-25,4,25,'#f5c542')}
+function sky(t){
+  const s=g.createLinearGradient(0,0,0,720);s.addColorStop(0,'#050b2a');s.addColorStop(1,'#1d4e6e');
+  box(0,0,1280,720,s);
+  for(let i=0;i<120;i++){g.globalAlpha=.4+.6*Math.abs(Math.sin(t*1.5+i));circle(i*137%1280,i*89%420,1+i%3*.6,'#fff')}
+  g.globalAlpha=1;circle(1130,100,48,'#ffe9a8');circle(1152,88,44,'#08123a');
+  g.globalAlpha=.12;
+  for(let i=0;i<4;i++){const x=(i*390+t*18)%1600-160,y=130+i*55;circle(x,y,40,'#fff');circle(x+45,y-15,52,'#fff');circle(x+95,y,38,'#fff')}
+  g.globalAlpha=1;
+}
+function land(){g.fillStyle='#0b2b26';g.beginPath();g.moveTo(0,720);g.lineTo(0,600);g.quadraticCurveTo(350,520,700,610);g.quadraticCurveTo(1000,670,1280,560);g.lineTo(1280,720);g.fill()}
+function mosque(x,y){
+  box(x-130,y-110,260,110,'#e9e2d0');dome(x,y-110,80,'#1f8a5b');
+  for(const d of [-170,170]){box(x+d-14,y-210,28,210,'#e9e2d0');dome(x+d,y-210,20,'#1f8a5b')}
+  for(const d of [-80,0,80]){circle(x+d,y-55,22,'#f5c542');box(x+d-22,y-55,44,55,'#f5c542')}
+}
+function wrap(text,y,font,col,rtl){
+  g.font=font;g.fillStyle=col;g.textAlign='center';g.direction=rtl?'rtl':'ltr';
+  let line='';const lines=[];
+  for(const w of text.split(' ')){const n=line?line+' '+w:w;if(g.measureText(n).width>1100&&line){lines.push(line);line=w}else line=n}
+  lines.push(line);
+  const h=parseInt(font)*1.7;
+  lines.forEach((l,i)=>g.fillText(l,640,y+i*h));
+  return y+lines.length*h;
+}
+function book(x,y,a){
+  g.save();g.translate(x,y);
+  for(const s of [-1,1]){g.fillStyle='#0f6b46';g.beginPath();g.moveTo(0,20);g.lineTo(s*150,-10);g.lineTo(s*150,-70);g.lineTo(0,-40);g.fill();
+    g.fillStyle='#fff8e1';g.beginPath();g.moveTo(0,10);g.lineTo(s*138,-18);g.lineTo(s*138,-70*a-5);g.lineTo(0,-45*a);g.fill()}
+  box(-12,20,24,45,'#7a4a1e');g.restore();
+}
+function verse(t,ar,bn,ref){
+  const a=ease((t-1.5)/3);
+  if(a>0){
+    g.save();g.translate(640,660-430*a);g.scale(a,a);g.translate(-640,-230);
+    g.shadowColor='#ffd76a';g.shadowBlur=50;box(50,55,1180,350,'rgba(255,248,225,.96)');g.shadowBlur=0;
+    let y=wrap(ar,125,'40px Amiri','#14532d',true);
+    g.globalAlpha=ease((t-6)/2);y=wrap(bn,y+5,'28px "Noto Sans Bengali"','#222');
+    wrap(ref,y+2,'22px "Noto Sans Bengali"','#9a5b00');
+    g.restore();
+    for(let i=0;i<30;i++){const p=(t*.35+i/30)%1;g.globalAlpha=1-p;circle(640+Math.sin(i*7)*260*p,640-230*p,3,'#ffd76a')}
+    g.globalAlpha=1;
+  }
+  book(640,660,ease(t/1.5));
+}
+function draw(t,q){
+  g.globalAlpha=1;sky(t);land();
+  const starts=[0,30,55,85,115,120];let n=0;while(n<3&&t>=starts[n+1])n++;if(t>=115)n=4;
+  const u=t-starts[n];
+  g.save();
+  const z=1+.04*u/(starts[n+1]-starts[n]);g.translate(640,360);g.scale(z,z);g.translate(-640,-360);
+  if(n==0){mosque(210,620);mosque(1070,620);verse(u,q.a1,'আর আল্লাহ এমন নন যে, আপনি তাদের মাঝে থাকা অবস্থায় তাদেরকে শাস্তি দেবেন।','সূরা আল-আনফাল: ৩৩')}
+  if(n==1){mosque(210,620);
+    for(let i=0;i<18;i++){const p=(u*.15+i/18)%1;circle(880+i*22,650-300*p,6*(1-p)+2,'#9fe8ff')}
+    verse(u,q.a2,'এবং আল্লাহ তাদেরকে শাস্তি দানকারী নন এমন অবস্থায় যে, তারা ক্ষমা প্রার্থনা করছে।','সূরা আল-আনফাল: ৩৩')}
+  if(n==2){for(let i=0;i<3;i++){box(60+i*120,560,90,80,'#b9864f');g.fillStyle='#6b3f1d';g.beginPath();g.moveTo(50+i*120,560);g.lineTo(105+i*120,510);g.lineTo(160+i*120,560);g.fill()}
+    g.shadowColor='#fff';g.shadowBlur=25;for(let i=0;i<4;i++)circle(330+ease((u-10-i)/14)*(800-i*45),640,11-i,'#fff');g.shadowBlur=0;
+    g.globalAlpha=.45*ease((u-24)/4);circle(230,600,220,'#8b1e0f');g.globalAlpha=1;
+    verse(u,q.a3,'ইব্রাহিম বললেন, এই জনপদে তো লূত রয়েছে। তারা বলল, সেখানে কে আছে তা আমরা ভালো করেই জানি। আমরা অবশ্যই তাকে ও তার পরিবারকে রক্ষা করব, তার স্ত্রী ছাড়া।','সূরা আল-আনকাবুত: ৩২')}
+  if(n==3){mosque(640,640);
+    for(let i=0;i<4;i++){const x=(i<2?120+i*140:940+(i-2)*140)+Math.sin(u+i)*15;for(const d of [-25,0,25])circle(x+d,625,30,'#f4f4f4');circle(x-60,612,18,'#222');box(x-25,645,8,30,'#222');box(x+18,645,8,30,'#222')}
+    g.globalAlpha=ease(u/3);box(60,60,1160,300,'rgba(0,0,0,.55)');
+    let y=wrap('হাদিস (দুর্বল সনদ)',120,'30px "Noto Sans Bengali"','#ffd76a');
+    wrap('যদি আল্লাহর কাছে সেজদাবনত বান্দাগণ, দুগ্ধপোষ্য শিশুরা এবং চরে বেড়ানো গবাদিপশু না থাকত, তবে তোমাদের ওপর কঠোর আজাব নাজিল করা হতো।',y+10,'34px "Noto Sans Bengali"','#fff');
+    wrap('বায়হাকী',320,'24px "Noto Sans Bengali"','#ffd76a')}
+  if(n==4){mosque(640,640);g.globalAlpha=ease(u/2);wrap('আসুন, বেশি বেশি ইস্তিগফার করি',260,'54px "Noto Sans Bengali"','#ffd76a')}
+  g.restore();
+  g.globalAlpha=n<4?1-ease(Math.min(u,starts[n+1]-t)*1.5):1-ease(u*1.5);box(0,0,1280,720,'#000');g.globalAlpha=1;
+  return c.toDataURL('image/jpeg',.92);
+}
+</script>
